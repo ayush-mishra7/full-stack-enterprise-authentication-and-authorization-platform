@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  authx-db:
+    image: postgres:15-alpine
+    container_name: authx-db
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - authx_pg_data:/var/lib/postgresql/data
+    networks:
+      - authx-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  authx-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: authx-backend
+    depends_on:
+      authx-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://authx-db:5432/${DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET}
+      APP_JWT_EXPIRATION: ${JWT_EXPIRATION_MS}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    networks:
+      - authx-network
+
+  authx-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: authx-frontend
+    depends_on:
+      - authx-backend
+    ports:
+      - "3000:80"
+    networks:
+      - authx-network
+
+volumes:
+  authx_pg_data:
+
+networks:
+  authx-network:
+    driver: bridge

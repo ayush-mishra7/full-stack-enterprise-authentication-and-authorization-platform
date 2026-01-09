@@ -1,0 +1,29 @@
+# Java
+target/
+*.class
+.project
+.classpath
+.settings/
+.vscode/
+
+# Maven
+.mvn/
+mvnw
+mvnw.cmd
+dependency-reduced-pom.xml
+
+# Node
+node_modules/
+dist/
+build/
+.env
+.env.local
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+
+# Logs
+logs/
+*.log
